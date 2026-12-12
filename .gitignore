@@ -1,0 +1,25 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.token
+*.secrets
+secrets.json
+.git-token
+
+# Logs and test artifacts
+*.log
+logs/
+.playwright-cli/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

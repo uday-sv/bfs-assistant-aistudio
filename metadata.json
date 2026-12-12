@@ -1,0 +1,8 @@
+{
+  "name": "BFS Banking Assistant",
+  "description": "A chat-based private mock banking assistant for viewing INR balances, searching transactions, and preparing human-confirmed demo transfers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
