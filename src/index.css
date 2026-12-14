@@ -2,43 +2,49 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bfs-bg: #f4f7fb;
+  --bfs-bg: #fafafa;
   --bfs-surface: #ffffff;
-  --bfs-surface-soft: #eef4f8;
-  --bfs-text: #182230;
-  --bfs-muted: #526075;
-  --bfs-border: #dbe4ec;
-  --bfs-accent: #0f766e;
-  --bfs-accent-hover: #0c625b;
-  --bfs-accent-soft: #d9f2ef;
+  --bfs-surface-soft: #f4f4f5;
+  --bfs-text: #09090b;
+  --bfs-muted: #52525b;
+  --bfs-border: #e4e4e7;
+  --bfs-accent: #059669;
+  --bfs-accent-hover: #047857;
+  --bfs-accent-soft: #ecfdf5;
   --bfs-accent-contrast: #ffffff;
+  --bfs-primary: #18181b;
+  --bfs-primary-hover: #27272a;
+  --bfs-primary-contrast: #ffffff;
   --bfs-input: #ffffff;
   --bfs-assistant-bubble: #ffffff;
-  --bfs-user-gradient: linear-gradient(135deg, #0f766e 0%, #14a094 100%);
-  --bfs-shadow: 0 18px 45px rgba(15, 35, 55, 0.08);
-  --bfs-chat-shadow: 0 8px 24px rgba(15, 35, 55, 0.06);
-  --bfs-alert-bg: #fff8eb;
-  --bfs-alert-border: #e5b738;
+  --bfs-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --bfs-chat-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --bfs-menu-shadow: 0 10px 30px rgba(9, 9, 11, 0.08);
+  --bfs-alert-bg: #fffbeb;
+  --bfs-alert-border: #d97706;
 }
 
 .dark {
-  --bfs-bg: #0d1524;
-  --bfs-surface: #141e30;
-  --bfs-surface-soft: #1a2740;
-  --bfs-text: #eef4fb;
-  --bfs-muted: #a5b4cb;
-  --bfs-border: #2a3954;
-  --bfs-accent: #5eead4;
-  --bfs-accent-hover: #2dd4bf;
-  --bfs-accent-soft: rgba(94, 234, 212, 0.14);
-  --bfs-accent-contrast: #06201d;
-  --bfs-input: #111a2b;
-  --bfs-assistant-bubble: #162033;
-  --bfs-user-gradient: linear-gradient(135deg, #2dd4bf 0%, #5eead4 100%);
-  --bfs-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
-  --bfs-chat-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
-  --bfs-alert-bg: #2a2416;
-  --bfs-alert-border: #8a6d1d;
+  --bfs-bg: #09090b;
+  --bfs-surface: #111113;
+  --bfs-surface-soft: #18181b;
+  --bfs-text: #fafafa;
+  --bfs-muted: #a1a1aa;
+  --bfs-border: #27272a;
+  --bfs-accent: #10b981;
+  --bfs-accent-hover: #34d399;
+  --bfs-accent-soft: rgba(16, 185, 129, 0.12);
+  --bfs-accent-contrast: #022c22;
+  --bfs-primary: #fafafa;
+  --bfs-primary-hover: #e4e4e7;
+  --bfs-primary-contrast: #09090b;
+  --bfs-input: #111113;
+  --bfs-assistant-bubble: #111113;
+  --bfs-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --bfs-chat-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --bfs-menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  --bfs-alert-bg: #1f1a0d;
+  --bfs-alert-border: #b45309;
 }
 
 html,
@@ -61,22 +67,14 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-.bfs-empty-hero {
-  background:
-    radial-gradient(circle at top right, var(--bfs-accent-soft), transparent 40%),
-    var(--bfs-surface);
+.bfs-surface-card {
+  background-color: var(--bfs-surface);
   box-shadow: var(--bfs-shadow);
 }
 
-.bfs-account-card {
-  background: linear-gradient(180deg, var(--bfs-surface), var(--bfs-surface-soft));
-  box-shadow: var(--bfs-chat-shadow);
-}
-
 .bfs-user-bubble {
-  background: var(--bfs-user-gradient);
-  color: var(--bfs-accent-contrast);
-  box-shadow: var(--bfs-chat-shadow);
+  background-color: var(--bfs-primary);
+  color: var(--bfs-primary-contrast);
 }
 
 .bfs-assistant-bubble {
@@ -85,8 +83,8 @@ body,
 }
 
 .bfs-markdown p {
-  margin: 0.35rem 0;
-  line-height: 1.6;
+  margin: 0.4rem 0;
+  line-height: 1.62;
 }
 
 .bfs-markdown p:first-child {
@@ -122,29 +120,39 @@ body,
 
 .bfs-markdown code {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.86em;
+  font-size: 0.85em;
   background: var(--bfs-surface-soft);
   padding: 0.1rem 0.35rem;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
 .bfs-markdown table {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-collapse: collapse;
-  margin: 0.65rem 0;
-  font-size: 0.875rem;
+  margin: 0.7rem 0;
+  font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
 .bfs-markdown th,
 .bfs-markdown td {
   text-align: left;
-  padding: 0.45rem 0.6rem;
+  padding: 0.45rem 0.65rem;
   border-bottom: 1px solid var(--bfs-border);
+  white-space: nowrap;
+}
+
+.bfs-markdown td:first-child {
+  white-space: normal;
+  min-width: 110px;
 }
 
 .bfs-markdown th {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--bfs-muted);
   font-size: 0.78rem;
 }

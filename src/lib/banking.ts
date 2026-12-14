@@ -13,8 +13,9 @@ export const ACCOUNT_MASKS: Record<string, string> = {
 export const EXAMPLE_PROMPTS: string[] = [
   'What are my balances?',
   'Show my last 5 transactions.',
-  'Find grocery transactions over ₹4,000 from last month.',
-  'Search debits between ₹1,000 and ₹5,000 from the last 30 days.',
+  'Check my PPF, NPS, and FD amounts.',
+  'Show my credit card bills and payments.',
+  'What is my mutual fund balance and stock portfolio?',
   'Transfer ₹10,000 from checking to savings.',
 ];
 
@@ -66,6 +67,68 @@ export interface TransferQuoteDict {
   destination_type: DestinationType;
   amount: string;
   currency: string;
+}
+
+export interface PpfAccount {
+  readonly accountMask: string;
+  readonly balancePaise: number;
+  readonly interestRatePct: string;
+  readonly fyContributionPaise: number;
+  readonly fyLimitPaise: number;
+  readonly maturityDate: string;
+}
+
+export interface NpsAccount {
+  readonly pranMask: string;
+  readonly tier1Paise: number;
+  readonly tier2Paise: number;
+  readonly allocation: string;
+  readonly lastContributionPaise: number;
+  readonly lastContributionDate: string;
+}
+
+export interface FixedDeposit {
+  readonly id: string;
+  readonly name: string;
+  readonly principalPaise: number;
+  readonly interestRatePct: string;
+  readonly maturityAmountPaise: number;
+  readonly maturityDate: string;
+  readonly autoRenew: boolean;
+}
+
+export interface CreditCardAccount {
+  readonly id: string;
+  readonly payeeId: string;
+  readonly name: string;
+  readonly mask: string;
+  readonly creditLimitPaise: number;
+  billDuePaise: number;
+  minimumDuePaise: number;
+  readonly unbilledPaise: number;
+  readonly dueDate: string;
+  lastPaymentPaise: number;
+  lastPaymentDate: string;
+  status: 'Due' | 'Paid';
+}
+
+export interface MutualFundHolding {
+  readonly id: string;
+  readonly name: string;
+  readonly category: string;
+  readonly investedPaise: number;
+  readonly currentPaise: number;
+  readonly monthlySipPaise: number;
+  readonly sipDayOfMonth: number | null;
+}
+
+export interface StockHolding {
+  readonly symbol: string;
+  readonly name: string;
+  readonly sector: string;
+  readonly quantity: number;
+  readonly avgPricePaise: number;
+  readonly currentPricePaise: number;
 }
 
 export function signedAmountPaise(transaction: Transaction): number {
@@ -337,6 +400,12 @@ export class Bank {
   readonly accounts: Record<string, Account>;
   readonly payees: Record<string, Payee>;
   private readonly _transactions: Transaction[];
+  private readonly _ppf: PpfAccount;
+  private readonly _nps: NpsAccount;
+  private readonly _fixedDeposits: FixedDeposit[];
+  private readonly _creditCards: CreditCardAccount[];
+  private readonly _mutualFunds: MutualFundHolding[];
+  private readonly _stocks: StockHolding[];
 
   constructor(today?: string) {
     this.today = today ?? todayIsoDate();
@@ -346,6 +415,11 @@ export class Bank {
     };
     this.payees = {
       aarav: { id: 'aarav', name: 'Aarav Sharma', category: 'Person' },
+      lakshmi: { id: 'lakshmi', name: 'Lakshmi', category: 'Person' },
+      vasundhara: { id: 'vasundhara', name: 'Vasundhara', category: 'Person' },
+      madhu: { id: 'madhu', name: 'Madhu', category: 'Person' },
+      akarsh: { id: 'akarsh', name: 'Akarsh', category: 'Person' },
+      praneeth: { id: 'praneeth', name: 'Praneeth', category: 'Person' },
       'maharashtra-power': {
         id: 'maharashtra-power',
         name: 'Maharashtra Power',
@@ -356,8 +430,326 @@ export class Bank {
         name: 'Lakeview Apartments',
         category: 'Landlord',
       },
+      'hdfc-regalia-cc': {
+        id: 'hdfc-regalia-cc',
+        name: 'HDFC Regalia Gold Card',
+        category: 'Credit Card',
+      },
+      'icici-apay-cc': {
+        id: 'icici-apay-cc',
+        name: 'ICICI Amazon Pay Card',
+        category: 'Credit Card',
+      },
     };
     this._transactions = this._seedTransactions();
+    this._ppf = {
+      accountMask: 'PPF •••• 4819',
+      balancePaise: 64_285_000, // ₹6,42,850.00
+      interestRatePct: '7.1% p.a.',
+      fyContributionPaise: 11_000_000, // ₹1,10,000.00
+      fyLimitPaise: 15_000_000, // ₹1,50,000.00
+      maturityDate: '2036-03-31',
+    };
+    this._nps = {
+      pranMask: 'PRAN •••• 9024',
+      tier1Paise: 48_560_000, // ₹4,85,600.00
+      tier2Paise: 11_840_000, // ₹1,18,400.00
+      allocation: 'Equity 75% · Corporate Bonds 15% · Govt Securities 10%',
+      lastContributionPaise: 1_250_000, // ₹12,500.00
+      lastContributionDate: addDays(this.today, -12),
+    };
+    this._fixedDeposits = [
+      {
+        id: 'FD-01',
+        name: '1-Year Regular FD',
+        principalPaise: 20_000_000, // ₹2,00,000.00
+        interestRatePct: '7.25% p.a.',
+        maturityAmountPaise: 21_480_000, // ₹2,14,800.00
+        maturityDate: addDays(this.today, 145),
+        autoRenew: true,
+      },
+      {
+        id: 'FD-02',
+        name: '3-Year Tax Saver FD',
+        principalPaise: 15_000_000, // ₹1,50,000.00
+        interestRatePct: '7.50% p.a.',
+        maturityAmountPaise: 18_690_000, // ₹1,86,900.00
+        maturityDate: addDays(this.today, 520),
+        autoRenew: false,
+      },
+      {
+        id: 'FD-03',
+        name: '6-Month Short-Term FD',
+        principalPaise: 10_000_000, // ₹1,00,000.00
+        interestRatePct: '6.70% p.a.',
+        maturityAmountPaise: 10_335_000, // ₹1,03,350.00
+        maturityDate: addDays(this.today, 58),
+        autoRenew: true,
+      },
+    ];
+    this._creditCards = [
+      {
+        id: 'cc-regalia',
+        payeeId: 'hdfc-regalia-cc',
+        name: 'HDFC Regalia Gold',
+        mask: '•••• 8841',
+        creditLimitPaise: 35_000_000, // ₹3,50,000.00
+        billDuePaise: 1_842_000, // ₹18,420.00
+        minimumDuePaise: 92_100, // ₹921.00
+        unbilledPaise: 615_000, // ₹6,150.00
+        dueDate: addDays(this.today, 9),
+        lastPaymentPaise: 2_485_000, // ₹24,850.00
+        lastPaymentDate: addDays(this.today, -11),
+        status: 'Due',
+      },
+      {
+        id: 'cc-apay',
+        payeeId: 'icici-apay-cc',
+        name: 'ICICI Amazon Pay',
+        mask: '•••• 5519',
+        creditLimitPaise: 20_000_000, // ₹2,00,000.00
+        billDuePaise: 0,
+        minimumDuePaise: 0,
+        unbilledPaise: 438_000, // ₹4,380.00
+        dueDate: addDays(this.today, 16),
+        lastPaymentPaise: 1_140_000, // ₹11,400.00
+        lastPaymentDate: addDays(this.today, -40),
+        status: 'Paid',
+      },
+    ];
+    this._mutualFunds = [
+      {
+        id: 'mf-nifty50',
+        name: 'UTI Nifty 50 Index Fund',
+        category: 'Large Cap Index',
+        investedPaise: 28_000_000, // ₹2,80,000.00
+        currentPaise: 34_925_000, // ₹3,49,250.00
+        monthlySipPaise: 1_500_000, // ₹15,000.00
+        sipDayOfMonth: 5,
+      },
+      {
+        id: 'mf-ppfas',
+        name: 'Parag Parikh Flexi Cap Fund',
+        category: 'Flexi Cap',
+        investedPaise: 16_500_000, // ₹1,65,000.00
+        currentPaise: 21_150_000, // ₹2,11,500.00
+        monthlySipPaise: 1_000_000, // ₹10,000.00
+        sipDayOfMonth: 14,
+      },
+      {
+        id: 'mf-midcap',
+        name: 'HDFC Mid-Cap Opportunities',
+        category: 'Mid Cap',
+        investedPaise: 7_500_000, // ₹75,000.00
+        currentPaise: 8_800_000, // ₹88,000.00
+        monthlySipPaise: 0,
+        sipDayOfMonth: null,
+      },
+    ];
+    this._stocks = [
+      {
+        symbol: 'TCS',
+        name: 'Tata Consultancy Services',
+        sector: 'IT Services',
+        quantity: 18,
+        avgPricePaise: 362_000,
+        currentPricePaise: 412_500,
+      },
+      {
+        symbol: 'HDFCBANK',
+        name: 'HDFC Bank',
+        sector: 'Banking',
+        quantity: 45,
+        avgPricePaise: 154_000,
+        currentPricePaise: 176_000,
+      },
+      {
+        symbol: 'RELIANCE',
+        name: 'Reliance Industries',
+        sector: 'Energy & Retail',
+        quantity: 30,
+        avgPricePaise: 248_000,
+        currentPricePaise: 271_000,
+      },
+      {
+        symbol: 'INFY',
+        name: 'Infosys',
+        sector: 'IT Services',
+        quantity: 35,
+        avgPricePaise: 149_000,
+        currentPricePaise: 184_000,
+      },
+      {
+        symbol: 'ICICIBANK',
+        name: 'ICICI Bank',
+        sector: 'Banking',
+        quantity: 50,
+        avgPricePaise: 102_000,
+        currentPricePaise: 128_500,
+      },
+      {
+        symbol: 'ITC',
+        name: 'ITC Ltd',
+        sector: 'FMCG',
+        quantity: 120,
+        avgPricePaise: 41_500,
+        currentPricePaise: 47_800,
+      },
+    ];
+  }
+
+  ppfAccount(): PpfAccount {
+    return { ...this._ppf };
+  }
+
+  npsAccount(): NpsAccount & { totalPaise: number } {
+    return {
+      ...this._nps,
+      totalPaise: this._nps.tier1Paise + this._nps.tier2Paise,
+    };
+  }
+
+  fixedDeposits(): {
+    deposits: FixedDeposit[];
+    totalPrincipalPaise: number;
+    totalMaturityPaise: number;
+  } {
+    const deposits = this._fixedDeposits.map((item) => ({ ...item }));
+    const totalPrincipalPaise = deposits.reduce(
+      (sum, item) => sum + item.principalPaise,
+      0,
+    );
+    const totalMaturityPaise = deposits.reduce(
+      (sum, item) => sum + item.maturityAmountPaise,
+      0,
+    );
+    return { deposits, totalPrincipalPaise, totalMaturityPaise };
+  }
+
+  creditCards(): {
+    cards: CreditCardAccount[];
+    totalBillDuePaise: number;
+    totalUnbilledPaise: number;
+  } {
+    const cards = this._creditCards.map((item) => ({ ...item }));
+    const totalBillDuePaise = cards.reduce(
+      (sum, item) => sum + item.billDuePaise,
+      0,
+    );
+    const totalUnbilledPaise = cards.reduce(
+      (sum, item) => sum + item.unbilledPaise,
+      0,
+    );
+    return { cards, totalBillDuePaise, totalUnbilledPaise };
+  }
+
+  mutualFundSummary(): {
+    holdings: MutualFundHolding[];
+    totalInvestedPaise: number;
+    totalCurrentPaise: number;
+    totalGainPaise: number;
+    gainPct: string;
+    monthlySipTotalPaise: number;
+  } {
+    const holdings = this._mutualFunds.map((item) => ({ ...item }));
+    const totalInvestedPaise = holdings.reduce(
+      (sum, item) => sum + item.investedPaise,
+      0,
+    );
+    const totalCurrentPaise = holdings.reduce(
+      (sum, item) => sum + item.currentPaise,
+      0,
+    );
+    const totalGainPaise = totalCurrentPaise - totalInvestedPaise;
+    const gainPct =
+      totalInvestedPaise > 0
+        ? `${totalGainPaise >= 0 ? '+' : ''}${((totalGainPaise / totalInvestedPaise) * 100).toFixed(2)}%`
+        : '0.00%';
+    const monthlySipTotalPaise = holdings.reduce(
+      (sum, item) => sum + item.monthlySipPaise,
+      0,
+    );
+    return {
+      holdings,
+      totalInvestedPaise,
+      totalCurrentPaise,
+      totalGainPaise,
+      gainPct,
+      monthlySipTotalPaise,
+    };
+  }
+
+  stockPortfolio(): {
+    holdings: Array<
+      StockHolding & {
+        investedPaise: number;
+        currentValuePaise: number;
+        pnlPaise: number;
+        pnlPct: string;
+      }
+    >;
+    totalInvestedPaise: number;
+    totalCurrentPaise: number;
+    totalPnlPaise: number;
+    totalPnlPct: string;
+  } {
+    const holdings = this._stocks.map((stock) => {
+      const investedPaise = stock.quantity * stock.avgPricePaise;
+      const currentValuePaise = stock.quantity * stock.currentPricePaise;
+      const pnlPaise = currentValuePaise - investedPaise;
+      const pnlPct =
+        investedPaise > 0
+          ? `${pnlPaise >= 0 ? '+' : ''}${((pnlPaise / investedPaise) * 100).toFixed(2)}%`
+          : '0.00%';
+      return {
+        ...stock,
+        investedPaise,
+        currentValuePaise,
+        pnlPaise,
+        pnlPct,
+      };
+    });
+    const totalInvestedPaise = holdings.reduce(
+      (sum, item) => sum + item.investedPaise,
+      0,
+    );
+    const totalCurrentPaise = holdings.reduce(
+      (sum, item) => sum + item.currentValuePaise,
+      0,
+    );
+    const totalPnlPaise = totalCurrentPaise - totalInvestedPaise;
+    const totalPnlPct =
+      totalInvestedPaise > 0
+        ? `${totalPnlPaise >= 0 ? '+' : ''}${((totalPnlPaise / totalInvestedPaise) * 100).toFixed(2)}%`
+        : '0.00%';
+    return {
+      holdings,
+      totalInvestedPaise,
+      totalCurrentPaise,
+      totalPnlPaise,
+      totalPnlPct,
+    };
+  }
+
+  portfolioSnapshot() {
+    const ppf = this.ppfAccount();
+    const nps = this.npsAccount();
+    const fd = this.fixedDeposits();
+    const mf = this.mutualFundSummary();
+    const stocks = this.stockPortfolio();
+    const cc = this.creditCards();
+    return {
+      ppfTotalFormatted: formatMoney(ppf.balancePaise),
+      npsTotalFormatted: formatMoney(nps.totalPaise),
+      ppfAndNpsTotalFormatted: formatMoney(ppf.balancePaise + nps.totalPaise),
+      fdTotalFormatted: formatMoney(fd.totalPrincipalPaise),
+      fdCount: fd.deposits.length,
+      mfCurrentFormatted: formatMoney(mf.totalCurrentPaise),
+      stocksCurrentFormatted: formatMoney(stocks.totalCurrentPaise),
+      stocksCount: stocks.holdings.length,
+      ccBillDueFormatted: formatMoney(cc.totalBillDuePaise),
+      ccBillDuePaise: cc.totalBillDuePaise,
+    };
   }
 
   balances(): Record<string, number> {
@@ -607,6 +999,21 @@ export class Bank {
     }
 
     this._transactions.push(...created);
+
+    // If paying a credit card payee, reflect payment immediately on that card
+    if (freshQuote.destinationType === 'payee') {
+      const card = this._creditCards.find(
+        (item) => item.payeeId === freshQuote.destinationId,
+      );
+      if (card) {
+        card.billDuePaise = Math.max(0, card.billDuePaise - freshQuote.amountPaise);
+        card.minimumDuePaise = Math.min(card.minimumDuePaise, card.billDuePaise);
+        card.lastPaymentPaise = freshQuote.amountPaise;
+        card.lastPaymentDate = this.today;
+        card.status = card.billDuePaise === 0 ? 'Paid' : 'Due';
+      }
+    }
+
     return created;
   }
 
@@ -667,9 +1074,28 @@ export class Bank {
     }
 
     const normalized = Bank._normalize(value);
+    const payeeAliases: Record<string, string> = {
+      'hdfc regalia': 'hdfc-regalia-cc',
+      'hdfc regalia gold': 'hdfc-regalia-cc',
+      'hdfc credit card': 'hdfc-regalia-cc',
+      'regalia gold': 'hdfc-regalia-cc',
+      regalia: 'hdfc-regalia-cc',
+      'icici amazon pay': 'icici-apay-cc',
+      'icici credit card': 'icici-apay-cc',
+      'amazon pay card': 'icici-apay-cc',
+      'amazon pay credit card': 'icici-apay-cc',
+      'aarav sharma': 'aarav',
+    };
+    const aliasId = payeeAliases[normalized];
+    if (aliasId && this.payees[aliasId]) {
+      const payee = this.payees[aliasId];
+      return [payee.id, payee.name, 'payee'];
+    }
+
     for (const payee of Object.values(this.payees)) {
       if (
         normalized === payee.id ||
+        normalized === Bank._normalize(payee.id) ||
         normalized === Bank._normalize(payee.name)
       ) {
         return [payee.id, payee.name, 'payee'];
@@ -711,26 +1137,45 @@ export class Bank {
       });
     };
 
-    add('checking', 68, 'Opening balance', '50000.00', 'credit');
+    // Opening balance offset keeps starting balances exact:
+    // Everyday Checking ₹1,07,128.50 | High-Yield Savings ₹4,85,250.50
+    add('checking', 68, 'Opening balance', '154135.00', 'credit');
     add('checking', 67, 'Payroll deposit - TechNova India', '115000.00', 'credit');
     add('checking', 65, 'Rent payment - Lakeview Apartments', '35000.00', 'debit');
     add('checking', 64, 'UPI - Fresh Mart groceries', '4850.75', 'debit');
     add('checking', 60, 'Transfer to High-Yield Savings', '75000.00', 'debit');
     add('checking', 45, 'Maharashtra Power bill', '3240.50', 'debit');
+    add('checking', 44, 'UPI - IndianOil Petrol', '2550.00', 'debit');
     add('checking', 42, 'UPI - Chaayos Coffee', '420.00', 'debit');
+    add('checking', 40, 'Credit card bill payment - ICICI Amazon Pay', '11400.00', 'debit');
     add('checking', 38, 'UPI - Noodle House', '1850.00', 'debit');
+    add('checking', 36, 'Auto-debit - MF SIP EMI (Nifty 50 Index)', '15000.00', 'debit');
     add('checking', 35, 'Payroll deposit - TechNova India', '115000.00', 'credit');
+    add('checking', 34, 'UPI - Madhu (trip reimbursement)', '4500.00', 'credit');
+    add('checking', 31, 'UPI - Gladia Brewery', '4120.00', 'debit');
     add('checking', 30, 'UPI - Fresh Mart groceries', '3965.25', 'debit');
     add('checking', 28, 'Bharat Broadband', '1499.00', 'debit');
+    add('checking', 26, 'UPI transfer to Akarsh', '3200.00', 'debit');
     add('checking', 25, 'UPI - Metro Fuel', '2350.00', 'debit');
+    add('checking', 23, 'UPI - Taco Street', '960.00', 'debit');
     add('checking', 22, 'UPI - Chaayos Coffee', '380.00', 'debit');
     add('checking', 20, 'Transfer to High-Yield Savings', '25000.00', 'debit');
+    add('checking', 19, 'UPI transfer to Vasundhara', '8500.00', 'debit');
+    add('checking', 17, 'UPI - HPCL Petrol Pump', '2400.00', 'debit');
     add('checking', 15, 'ATM withdrawal', '10000.00', 'debit');
+    add('checking', 14, 'Auto-debit - MF SIP EMI (Parag Parikh Flexi Cap)', '10000.00', 'debit');
     add('checking', 12, 'UPI - Fresh Mart groceries', '2840.60', 'debit');
+    add('checking', 11, 'Credit card bill payment - HDFC Regalia Gold', '24850.00', 'debit');
     add('checking', 10, 'Maharashtra Power bill', '2960.40', 'debit');
+    add('checking', 9, 'UPI - Praneeth (Gladia dinner split)', '1725.00', 'credit');
     add('checking', 8, 'UPI - Spicy Route dinner', '1650.00', 'debit');
+    add('checking', 7, 'UPI transfer to Lakshmi', '5000.00', 'debit');
     add('checking', 6, 'UPI - Chaayos Coffee', '365.00', 'debit');
+    add('checking', 6, 'UPI - Taco Street', '1280.00', 'debit');
+    add('checking', 5, 'Auto-debit - MF SIP EMI (Nifty 50 Index)', '15000.00', 'debit');
     add('checking', 4, 'Ironhouse Fitness membership', '1500.00', 'debit');
+    add('checking', 3, 'UPI - IndianOil Petrol', '2650.00', 'debit');
+    add('checking', 2, 'UPI - Gladia Brewery', '3450.00', 'debit');
 
     add('savings', 80, 'Initial savings deposit', '400000.00', 'credit');
     add('savings', 60, 'Transfer from Everyday Checking', '75000.00', 'credit');

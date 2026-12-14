@@ -19,8 +19,8 @@ test('seed balances and payees match exact INR totals', () => {
   });
   assert.equal(formatMoney(bank.balances().checking), '₹1,07,128.50');
   assert.equal(formatMoney(bank.balances().savings), '₹4,85,250.50');
-  assert.equal(Object.keys(bank.payees).length, 3);
-  assert.equal(bank.transactions().length, 25);
+  assert.equal(Object.keys(bank.payees).length, 10);
+  assert.equal(bank.transactions().length, 42);
 });
 
 test('recent transactions are newest first', () => {
@@ -28,9 +28,9 @@ test('recent transactions are newest first', () => {
   const rows = bank.recentTransactions(3);
   assert.deepEqual(
     rows.map((r) => r.occurredOn),
-    ['2026-12-07', '2026-12-06', '2026-12-05'],
+    ['2026-12-09', '2026-12-08', '2026-12-07'],
   );
-  assert.equal(rows[0].description, 'Ironhouse Fitness membership');
+  assert.equal(rows[0].description, 'UPI - Gladia Brewery');
 });
 
 test('search by keyword, amount, direction, and date range', () => {
@@ -176,4 +176,36 @@ test('Indian money formatting', () => {
   assert.equal(formatMoney(123450), '₹1,234.50');
   assert.equal(formatMoney(12345678), '₹1,23,456.78');
   assert.equal(formatMoney(-123456780), '-₹12,34,567.80');
+});
+
+test('new person payees, restaurants, petrol, and MF SIP EMI transactions exist', () => {
+  const bank = new Bank(TODAY);
+  for (const name of ['Lakshmi', 'Vasundhara', 'Madhu', 'Akarsh', 'Praneeth']) {
+    const quote = bank.prepareTransfer('checking', name, '1000');
+    assert.equal(quote.destinationName, name);
+    assert.equal(quote.destinationType, 'payee');
+  }
+  assert.equal(bank.searchTransactions({ keyword: 'Gladia Brewery' }).length, 2);
+  assert.equal(bank.searchTransactions({ keyword: 'Taco Street' }).length, 2);
+  assert.equal(bank.searchTransactions({ keyword: 'Petrol' }).length, 3);
+  assert.equal(bank.searchTransactions({ keyword: 'MF SIP EMI' }).length, 3);
+});
+
+test('PPF, NPS, FDs, MF balance, stock portfolio, and credit card payment updates', () => {
+  const bank = new Bank(TODAY);
+
+  assert.equal(bank.ppfAccount().balancePaise, 64_285_000);
+  assert.equal(bank.npsAccount().totalPaise, 60_400_000);
+  assert.equal(bank.fixedDeposits().deposits.length, 3);
+  assert.equal(bank.fixedDeposits().totalPrincipalPaise, 45_000_000);
+  assert.equal(bank.mutualFundSummary().totalCurrentPaise, 64_875_000);
+  assert.equal(bank.mutualFundSummary().monthlySipTotalPaise, 2_500_000);
+  assert.equal(bank.stockPortfolio().holdings.length, 6);
+  assert.ok(bank.stockPortfolio().totalCurrentPaise > bank.stockPortfolio().totalInvestedPaise);
+
+  assert.equal(bank.creditCards().totalBillDuePaise, 1_842_000);
+  const ccQuote = bank.prepareTransfer('checking', 'HDFC Regalia Gold', '18420');
+  bank.executeTransfer(ccQuote);
+  assert.equal(bank.creditCards().totalBillDuePaise, 0);
+  assert.equal(bank.creditCards().cards[0].status, 'Paid');
 });

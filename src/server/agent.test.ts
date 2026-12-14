@@ -162,3 +162,23 @@ test('model error rolls back failed user turn cleanly', async () => {
   assert.equal(output.assistantText, 'Recovered cleanly.');
 });
 
+test('wealth and credit card tools return structured INR data', async () => {
+  const bank = new Bank(TODAY);
+  const model = createFakeModel([
+    toolTurn('get_retirement_and_fd_summary', { category: 'all' }, 'ret-call'),
+    toolTurn('get_credit_cards_and_bills', {}, 'cc-call'),
+    toolTurn('get_mutual_fund_balance', {}, 'mf-call'),
+    toolTurn('get_stock_portfolio', {}, 'stock-call'),
+    textTurn(
+      'PPF is ₹6,42,850.00, NPS is ₹6,04,000.00, FDs total ₹4,50,000.00, MF balance is ₹6,48,750.00, and 6 stocks are held.',
+    ),
+  ]);
+  const session = new BankingAgentSession(model, bank);
+  const output = await session.send(
+    'Show my PPF, NPS, FDs, credit card bills, MF balance, and stock portfolio.',
+  );
+  assert.equal(output.interrupt, null);
+  assert.ok(output.assistantText.includes('₹6,42,850.00'));
+  assert.ok(output.assistantText.includes('₹6,48,750.00'));
+});
+
